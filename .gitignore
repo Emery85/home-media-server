@@ -1,0 +1,29 @@
+# ── Secrets — NEVER commit these ──────────────────────
+.env
+.env.local
+.env.production
+*.key
+*.pem
+secrets/
+
+# ── Container config data ──────────────────────────────
+# These are runtime-generated and machine-specific
+gluetun/
+plex/
+qbittorrent/
+Sonarr/
+Radarr/
+Prowlarr/
+Bazarr/
+Cleanuparr/
+diun/
+
+# ── OS junk ───────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editor artifacts ───────────────────────────────────
+.vscode/
+*.swp
+*.swo

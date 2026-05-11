@@ -1,0 +1,222 @@
+services:
+
+# VPN — all traffic for media services routed through this container
+  gluetun:
+    image: qmcgaw/gluetun
+    hostname: gluetunmedia
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - 8080:8080/tcp   # Download client Web UI
+      - 6881:6881/tcp   # Download client tcp port
+      - 6881:6881/udp   # Download client udp port
+      - 7878:7878/tcp   # Radarr
+      - 8989:8989/tcp   # Sonarr
+      - 9696:9696/tcp   # Prowlarr
+      - 6767:6767/tcp   # Bazarr
+      - 4545:4545/tcp   # Requestrr
+      - 11011:11011/tcp # Cleanuparr
+    environment:
+      - VPN_SERVICE_PROVIDER=custom
+      - VPN_TYPE=wireguard
+      - WIREGUARD_ENDPOINT_IP=${WIREGUARD_ENDPOINT_IP}
+      - WIREGUARD_ENDPOINT_PORT=${WIREGUARD_ENDPOINT_PORT}
+      - WIREGUARD_PUBLIC_KEY=${WIREGUARD_PUBLIC_KEY}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+    volumes:
+      - ${DOCKER_BASE_PATH}/gluetun:/gluetun
+    restart: unless-stopped
+
+# Download Client
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    depends_on:
+      - gluetun
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+      - WEBUI_PORT=8080
+      - TORRENTING_PORT=6881
+    volumes:
+      - ${DOCKER_BASE_PATH}/qbittorrent:/config
+      - ${MEDIA_PATH}/Temp:/downloads
+    restart: unless-stopped
+
+# Media Server
+  plex:
+    image: lscr.io/linuxserver/plex:latest
+    container_name: plex
+    network_mode: host
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - VERSION=docker
+      - TZ=${TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH}/plex:/config
+      - ${MEDIA_PATH}/Anime:/tv/Anime
+      - ${MEDIA_PATH}/TV Shows:/tv/shows
+      - ${MEDIA_PATH}/TV Kids:/tv/kids
+      - ${MEDIA_PATH}/Christmas:/movies/Christmas
+      - ${MEDIA_PATH}/Easter:/movies/Easter
+      - ${MEDIA_PATH}/Movies:/movies/all
+      - ${MEDIA_PATH}/Movies Kids:/movies/kids
+      - ${MEDIA_PATH}/Family Videos:/other/FamilyVideos
+      - ${MEDIA_PATH}/Workouts:/other/Workouts
+    devices:
+      - /dev/dri:/dev/dri
+    restart: unless-stopped
+
+#****************************************************************************
+# Media Library Automation Suite
+#****************************************************************************
+
+# TV Series Automation
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    depends_on:
+      - qbittorrent
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH}/Sonarr:/config
+      - ${MEDIA_PATH}/Anime:/tv/Anime
+      - ${MEDIA_PATH}/TV Shows:/tv/shows
+      - ${MEDIA_PATH}/TV Kids:/tv/kids
+      - ${MEDIA_PATH}/Temp:/downloads
+    restart: unless-stopped
+
+# Movie Library Automation
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    depends_on:
+      - qbittorrent
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH}/Radarr:/config
+      - ${MEDIA_PATH}/Christmas:/movies/Christmas
+      - ${MEDIA_PATH}/Easter:/movies/Easter
+      - ${MEDIA_PATH}/Movies:/movies/all
+      - ${MEDIA_PATH}/Movies Kids:/movies/kids
+      - ${MEDIA_PATH}/Temp:/downloads
+    restart: unless-stopped
+
+# Indexer Management
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    depends_on:
+      - qbittorrent
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH}/Prowlarr:/config
+    restart: unless-stopped
+
+# Subtitle Management
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    depends_on:
+      - radarr
+      - sonarr
+    network_mode: service:gluetun
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=${TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH}/Bazarr:/config
+      - ${MEDIA_PATH}/Christmas:/movies/Christmas
+      - ${MEDIA_PATH}/Easter:/movies/Easter
+      - ${MEDIA_PATH}/Movies:/movies/all
+      - ${MEDIA_PATH}/Movies Kids:/movies/kids
+      - ${MEDIA_PATH}/Temp:/downloads
+      - ${MEDIA_PATH}/Anime:/tv/Anime
+      - ${MEDIA_PATH}/TV Shows:/tv/shows
+      - ${MEDIA_PATH}/TV Kids:/tv/kids
+    restart: unless-stopped
+
+# Download Queue Health Monitor
+  cleanuparr:
+    image: ghcr.io/cleanuparr/cleanuparr:latest
+    container_name: cleanuparr
+    depends_on:
+      - radarr
+      - sonarr
+    network_mode: service:gluetun
+    volumes:
+      - ${DOCKER_BASE_PATH}/Cleanuparr:/config
+      - ${MEDIA_PATH}/Temp:/downloads
+    environment:
+      - BASE_PATH=
+      - PUID=1000
+      - PGID=1000
+      - UMASK=022
+      - TZ=${TZ}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11011/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    restart: unless-stopped
+
+#****************************************************************************
+# End Media Library Automation Suite
+#****************************************************************************
+
+# Restarts download client after VPN container restarts to maintain network routing
+  restart-qbittorrent:
+    image: jakub95/restart-qbittorrent:latest
+    container_name: restart-qbittorrent
+    restart: unless-stopped
+    network_mode: none
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      gluetun:
+        condition: service_healthy
+      qbittorrent:
+        condition: service_started
+
+# Container image update monitoring with Discord notifications
+  diun:
+    image: crazymax/diun:latest
+    container_name: diun
+    command: serve
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DOCKER_BASE_PATH}/diun:/data
+    environment:
+      - TZ=${TZ}
+      - LOG_LEVEL=info
+      - DIUN_WATCH_WORKERS=10
+      - DIUN_WATCH_SCHEDULE=0 10 * * SAT
+      - DIUN_PROVIDERS_DOCKER=true
+      - DIUN_NOTIF_DISCORD_WEBHOOKURL=${DISCORD_WEBHOOK_URL}
+      - DIUN_NOTIF_DISCORD_RENDERFIELDS=true
+      - DIUN_NOTIF_DISCORD_TIMEOUT=10s
+      - DIUN_NOTIF_DISCORD_TEMPLATEBODY=Docker tag {{ if .Entry.Image.HubLink }}[**{{ .Entry.Image }}**]({{ .Entry.Image.HubLink }}){{ else }}**{{ .Entry.Image }}**{{ end }} which you subscribed to through {{ .Entry.Provider }} provider {{ if (eq .Entry.Status "new") }}is available{{ else }}has been updated{{ end }} on {{ .Entry.Image.Domain }} registry (triggered by {{ .Meta.Hostname }} host).
+    restart: unless-stopped
