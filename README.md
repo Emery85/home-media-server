@@ -40,7 +40,7 @@ Plex runs on host networking to enable local network discovery and hardware-acce
 
 **1. Clone the repository**
 ```bash
-git clone https://github.com/yourusername/home-media-server.git
+git clone https://github.com/Emery85/home-media-server.git
 cd home-media-server
 ```
 
