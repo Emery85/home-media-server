@@ -2,7 +2,7 @@ services:
 
 # VPN — all traffic for media services routed through this container
   gluetun:
-    image: qmcgaw/gluetun:v3.41.0
+    image: qmcgaw/gluetun:v3.41.1
     hostname: gluetunmedia
     container_name: gluetun
     cap_add:
@@ -33,7 +33,7 @@ services:
 
 # Download Client
   qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:5.1.4-r1-ls438
+    image: lscr.io/linuxserver/qbittorrent:5.2.1_v2.0.12-ls459
     container_name: qbittorrent
     depends_on:
       - gluetun
@@ -51,7 +51,7 @@ services:
 
 # Media Server
   plex:
-    image: lscr.io/linuxserver/plex:1.42.2.10156-f37b826c-ls291
+    image: lscr.io/linuxserver/plex:1.43.2.10687-563d026ea-ls307
     container_name: plex
     network_mode: host
     environment:
@@ -80,7 +80,7 @@ services:
 
 # TV Series Automation
   sonarr:
-    image: lscr.io/linuxserver/sonarr:4.0.16.2944-ls301
+    image: lscr.io/linuxserver/sonarr:4.0.17.2952-ls313
     container_name: sonarr
     depends_on:
       - qbittorrent
@@ -99,7 +99,7 @@ services:
 
 # Movie Library Automation
   radarr:
-    image: lscr.io/linuxserver/radarr:6.0.4.10291-ls290
+    image: lscr.io/linuxserver/radarr:6.1.1.10360-ls304
     container_name: radarr
     depends_on:
       - qbittorrent
@@ -119,7 +119,7 @@ services:
 
 # Indexer Management
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:2.3.0.5236-ls135
+    image: lscr.io/linuxserver/prowlarr:2.3.5.5327-ls148
     container_name: prowlarr
     depends_on:
       - qbittorrent
@@ -134,7 +134,7 @@ services:
 
 # Subtitle Management
   bazarr:
-    image: lscr.io/linuxserver/bazarr:v1.5.4-ls334
+    image: lscr.io/linuxserver/bazarr:v1.5.6-ls350
     container_name: bazarr
     depends_on:
       - radarr
@@ -158,7 +158,7 @@ services:
 
 # Download Queue Health Monitor
   cleanuparr:
-    image: ghcr.io/cleanuparr/cleanuparr:24.04
+    image: ghcr.io/cleanuparr/cleanuparr:2.9.13
     container_name: cleanuparr
     depends_on:
       - radarr
@@ -187,7 +187,7 @@ services:
 
 # Restarts download client after VPN container restarts to maintain network routing
   restart-qbittorrent:
-    image: jakub95/restart-qbittorrent:5.1.4-r1-ls438
+    image: jakub95/restart-qbittorrent:latest
     container_name: restart-qbittorrent
     restart: unless-stopped
     network_mode: none
@@ -203,7 +203,7 @@ services:
 
 # Container image update monitoring with Discord notifications
   diun:
-    image: crazymax/diun:4.31.0
+    image: crazymax/diun:4.33.0
     container_name: diun
     command: serve
     volumes:
