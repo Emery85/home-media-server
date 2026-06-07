@@ -158,7 +158,7 @@ services:
 
 # Download Queue Health Monitor
   cleanuparr:
-    image: ghcr.io/cleanuparr/cleanuparr:v2.9.13
+    image: ghcr.io/cleanuparr/cleanuparr:2.9.13
     container_name: cleanuparr
     depends_on:
       - radarr
@@ -187,7 +187,7 @@ services:
 
 # Restarts download client after VPN container restarts to maintain network routing
   restart-qbittorrent:
-    image: jakub95/restart-qbittorrent:5.1.4-r1-ls438
+    image: jakub95/restart-qbittorrent:latest
     container_name: restart-qbittorrent
     restart: unless-stopped
     network_mode: none
@@ -203,7 +203,7 @@ services:
 
 # Container image update monitoring with Discord notifications
   diun:
-    image: crazymax/diun:v4.33.0
+    image: crazymax/diun:4.33.0
     container_name: diun
     command: serve
     volumes:
