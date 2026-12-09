@@ -204,7 +204,7 @@ services:
 
 # Container image update monitoring with Discord notifications
   diun:
-    image: crazymax/diun:4.33.0
+    image: crazymax/diun:4.34.0
     container_name: diun
     command: serve
     volumes:
