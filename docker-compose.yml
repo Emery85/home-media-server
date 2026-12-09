@@ -33,7 +33,7 @@ services:
 
 # Download Client
   qbittorrent:
-    image: lscr.io/linuxserver/qbittorrent:5.2.3_v2.0.14-ls474
+    image: lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492
     container_name: qbittorrent
     depends_on:
       - gluetun
@@ -51,7 +51,7 @@ services:
 
 # Media Server
   plex:
-    image: lscr.io/linuxserver/plex:1.43.3.10896-cb3ebc72d-ls322
+    image: lscr.io/linuxserver/plex:1.43.6.11212-fa660d0cd-ls337
     container_name: plex
     network_mode: host
     environment:
@@ -80,7 +80,7 @@ services:
 
 # TV Series Automation
   sonarr:
-    image: lscr.io/linuxserver/sonarr:4.0.19.2979-ls322
+    image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls8
     container_name: sonarr
     depends_on:
       - qbittorrent
@@ -99,7 +99,7 @@ services:
 
 # Movie Library Automation
   radarr:
-    image: lscr.io/linuxserver/radarr:6.3.0.10514-ls314
+    image: lscr.io/linuxserver/radarr:7.0.3.10918-ls330
     container_name: radarr
     depends_on:
       - qbittorrent
@@ -119,7 +119,7 @@ services:
 
 # Indexer Management
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:2.5.2.5491-ls158
+    image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls171
     container_name: prowlarr
     depends_on:
       - qbittorrent
@@ -134,7 +134,7 @@ services:
 
 # Subtitle Management
   bazarr:
-    image: lscr.io/linuxserver/bazarr:v1.6.0-ls362
+    image: lscr.io/linuxserver/bazarr:v1.6.2-ls375
     container_name: bazarr
     depends_on:
       - gluetun
@@ -159,7 +159,7 @@ services:
 
 # Download Queue Health Monitor
   cleanuparr:
-    image: ghcr.io/cleanuparr/cleanuparr:2.10.5
+    image: ghcr.io/cleanuparr/cleanuparr:2.11.3
     container_name: cleanuparr
     depends_on:
       - radarr
